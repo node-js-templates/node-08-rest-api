@@ -4,44 +4,85 @@
 
 ### Description
 
-Create a web application that implements a REST API using Node.js.
-It should be a simple TODO list application with the following
-endpoints:
+Build a TODO-list REST API with Node.js. The starter already contains the server, the file storage helpers, and the tests. Implement the routes in [router.js](./router.js), the handlers in [controllers/taskController.js](./controllers/taskController.js), and the data access in [models/taskModel.js](./models/taskModel.js).
 
-1. GET `/api/v1/tasks` - retrieves all tasks.It is possible to filter this task by `completed` field using the query parameter `filterByCompleted=false` or `filterByCompleted=true`. As result app should send respons with status `200` and list of tasks.
-1. GET `/api/v1/tasks/:id` - retrieves task with corresponding id. As result app should send respons with status `200` and found task.
-1. POST `/api/v1/tasks` - create new task with unique id. To create new task user need to send body with request like this `{"todo": "Task example"}`, field `completed` automatically is set as `false`. As result app should send respons with status `201` and created task.
-1. DELETE `/api/v1/tasks/:id` - delete task with corresponding id.As result app should send respons with status `200` and a message `` "Task with id `{id}` was deleted ``.
-1. PATCH `/api/v1/tasks/:id` - update fileds `todo` or/and `completed` in task with corresponding id. Note that, it possible change one or both fields by one request. As result app should send respons with status `200` and updated task.
+Every response is JSON and must include the header `Content-Type: application/json`. Send the task or the list itself as the response body. Do not wrap it in another object.
 
-In case when in request url `:id` is present and if task with this `id` does not exist server should be send respons with status `404` and a message `` "Task with id `{id}` not found ``.
+A task looks like this:
 
-Model for the task is simple:
-
-```
+```json
 {
-  "id": string,
-  "todo": string,
-  "completed": bolean
+  "id": "1",
+  "todo": "Do something nice for someone I care about",
+  "completed": true
 }
 ```
 
-### Tip and tricks
+`id` is a string. The sample file stores ids as strings (`"1"`, `"2"`, ...), and the `:id` value from the URL is a string too. Compare them as strings. A newly created task needs its own unique string id. The `uuid` package is already installed (`const { v4 } = require("uuid")`); any other unique string is also accepted. `completed` is a boolean. A new task starts as `completed: false`.
 
-All tasks must be saved in [tasks.json](./data/tasks.json) file. Also [example](./data/tasks.json.example) of this file is present.
+### Endpoints
 
-This task can be solved without any frameworks or additional libraries (uuid is suggested to generete unique ids but it is not strict rule).
+1. `GET /api/v1/tasks` returns all tasks with status `200`.
+   The query parameter `filterByCompleted` narrows the list:
+   - `filterByCompleted=true` returns only tasks with `completed: true`
+   - `filterByCompleted=false` returns only tasks with `completed: false`
+   - without this parameter, return every task
 
-Use prepered project structure.
-[server.js](./server.js) is root file of project, [app.js](./app.js) create http server and add [router](./router.js) for server.
-[utils.js](./utils.js) help you write tasks in file and parse body of request.
+   Query values arrive as the strings `"true"` and `"false"`, not as booleans. `getTasks` receives `(query, res)`, for example `query = { filterByCompleted: "false" }`.
 
-Write endpoints logic in [router](./router.js), controllers in [taskController.js](./controllers/taskController.js) and write code in [taskModel.js](./models/taskModel.js) to work with data file.
+2. `GET /api/v1/tasks/:id` returns the task with that id and status `200`.
+
+3. `POST /api/v1/tasks` creates a task and returns it with status `201`. The request body is `{"todo": "Task example"}`. Set `completed` to `false` and generate the `id`.
+
+4. `PATCH /api/v1/tasks/:id` updates `todo`, `completed`, or both, and returns the updated task with status `200`. One request may change either field or both. Leave the field that was not sent unchanged, and save the result.
+
+5. `DELETE /api/v1/tasks/:id` deletes the task and returns status `200` with:
+
+   ```json
+   { "message": "Task with id 1 was deleted" }
+   ```
+
+   The id in the message is the id from the URL.
+
+If the URL contains `:id` and no task has that id, return status `404`:
+
+```json
+{ "message": "Task with id non-exist-id not found" }
+```
+
+There is no period at the end of these messages. Unknown paths keep the starter response: status `404` and `{ "message": "Route Not Found: Please use the /api/v1/tasks endpoint" }`.
+
+`getPostData` from [utils.js](./utils.js) returns the raw request body as a string. Parse it before reading `todo` or `completed`.
+
+### Where to write the code
+
+| File | What to implement |
+| --- | --- |
+| [router.js](./router.js) | Match the method and the path, then call the controller. Parse the pathname, the query, and `:id`. |
+| [controllers/taskController.js](./controllers/taskController.js) | Status codes, JSON bodies, and the messages above. |
+| [models/taskModel.js](./models/taskModel.js) | Read and write tasks through `readTasks` and `writeTasks`. |
+
+[server.js](./server.js) starts the process. [app.js](./app.js) creates the HTTP server. Leave both as they are.
+
+All tasks are stored in [data/tasks.json](./data/tasks.json). [data/tasks.json.example](./data/tasks.json.example) is the same list if you need to restore the file. Do not load that file with `require("../data/tasks")`. The tests replace `fs/promises` and accept only the path string `./data/tasks.json`, so leave `tasksFilePath` in [utils.js](./utils.js) unchanged.
 
 ### How to run and test
 
-In order to run server on `http://localhost:3000`, use the command `npm start`. The server will be hosted at `http://localhost:3000`. You can use Postman to send requests to the server for testing purposes.
+Use Node.js 18 or newer.
 
-In order to run tests localy before autograding on GitHub, use the command `npm test`. Please do not modify any files in the [tests](./tests/) directory.
+```bash
+npm install
+npm start
+```
 
-For correct test passing do not use import of json files (`require("../data/tasks")`) in your code, for reading and writing the file use functions `readTasks` and `writeTasks` from [utils](./utils.js).
+The server listens on `http://localhost:3000` (or on `PORT` from the environment). Try the endpoints with Postman or another HTTP client.
+
+Run the tests locally before pushing:
+
+```bash
+npm test
+```
+
+Do not modify anything in [tests](./tests/).
+
+GitHub Actions runs `npm test` on later pushes to `main` or `master`, and on pull requests. The initial commit created by **Use this template** does not run the workflow.

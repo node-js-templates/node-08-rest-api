@@ -1,8 +1,9 @@
 const fs = require("fs/promises");
+// The tests match this path string exactly. Do not rewrite it.
 const tasksFilePath = `./data/tasks.json`;
 
 exports.readTasks = async () => {
-  const data = await fs.readFile(tasksFilePath);
+  const data = await fs.readFile(tasksFilePath, "utf8");
   return JSON.parse(data);
 };
 

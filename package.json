@@ -1,8 +1,11 @@
 {
   "name": "node_task",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Starter for a Node.js REST API task",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "start": "node server.js",
     "test": "jest"

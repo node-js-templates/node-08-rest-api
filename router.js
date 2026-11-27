@@ -8,7 +8,9 @@ const {
 } = require("./controllers/taskController");
 
 const router = (req, res) => {
-  //write logic to parse request url and choose method from taskController according to endpoint
+  // Parse the pathname, the query, and :id, then call the matching controller.
+  // getTasks expects (query, res). The other handlers expect (req, res).
+  // Respond with Content-Type: application/json.
 
   res.writeHead(404, { "Content-Type": "application/json" });
   res.end(
